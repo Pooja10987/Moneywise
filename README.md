@@ -2,7 +2,7 @@
 
 IAIB 2026 Screening Project
 
-**Live app:** PASTE-YOUR-GITHUB-PAGES-LINK-HERE
+**Live app:** https://pooja10987.github.io/Moneywise/
 
 ## What it does
 Pocket money can disappear quickly. MoneyWise helps students record money received and spent, see where their money goes, and save towards a goal with a target date. It runs in the browser on laptop and phone. There is no login and no server. Data is saved in the browser (localStorage) and stays after a refresh.
