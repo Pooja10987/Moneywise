@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>MoneyWise – Pocket Money & Savings Tracker</title>
+<meta name="claude:search" content="MoneyWise is a pocket money and savings tracker for students. Log money in and out in rupees, see spending by category, set a dated savings goal and get smart alerts. Looks like a simple budgeting dashboard.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+--bg:#f5f7fb;--card:#fff;--tx:#1b2330;--mu:#667085;--bd:#e3e8f0;--pr:#4f46e5;--in:#16a34a;--out:#e11d48;--wa:#fff4e0;--wt:#8a5200}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f1420;--card:#1a2130;--tx:#e8edf5;--mu:#98a2b3;--bd:#2a3347;--pr:#818cf8;--in:#4ade80;--out:#fb7185;--wa:#3a2a10;--wt:#ffd18a}}
+:root[data-theme="dark"]{--bg:#0f1420;--card:#1a2130;--tx:#e8edf5;--mu:#98a2b3;--bd:#2a3347;--pr:#818cf8;--in:#4ade80;--out:#fb7185;--wa:#3a2a10;--wt:#ffd18a}
+*{box-sizing:border-box}html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:980px;margin:0 auto;padding:14px}
+h1{font-size:1.4rem;margin:4px 0 12px}h2{font-size:1.05rem;margin:0 0 10px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:14px;margin-bottom:14px}
+.grid{display:grid;gap:14px;grid-template-columns:1fr}
+@media(min-width:760px){.grid{grid-template-columns:1fr 1fr}}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.stat{background:var(--bg);border-radius:10px;padding:10px;text-align:center}
+.stat small{display:block;color:var(--mu);font-size:.75rem}.stat b{font-size:1.1rem}
+label{display:block;font-size:.8rem;color:var(--mu);margin:8px 0 3px}
+input,select,button{font:inherit;color:var(--tx);background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:10px;width:100%}
+button{cursor:pointer;width:auto}button.p{background:var(--pr);color:#fff;border-color:var(--pr);font-weight:600}
+.row{display:flex;gap:8px}.row>*{flex:1;min-width:0}
+.err{color:var(--out);font-size:.85rem;min-height:1.2em;margin-top:6px}
+.bar{height:14px;background:var(--bg);border-radius:8px;overflow:hidden;border:1px solid var(--bd)}
+.bar i{display:block;height:100%;background:var(--pr);transition:width .3s}
+.cat{margin:8px 0;font-size:.9rem}.cat .l{display:flex;justify-content:space-between}
+.alert{background:var(--wa);color:var(--wt);border-radius:10px;padding:10px;margin-bottom:8px;font-size:.92rem}
+.tx{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 0;border-top:1px solid var(--bd)}
+.tx .m{min-width:0}.tx .m small{color:var(--mu);display:block;overflow-wrap:anywhere}
+.amt{font-weight:700;white-space:nowrap}.in{color:var(--in)}.out{color:var(--out)}
+.acts{display:flex;gap:6px;margin-top:4px}.acts button{padding:5px 10px;font-size:.8rem}
+.muted{color:var(--mu);font-size:.9rem}
+main{padding-bottom:90px}.tab[hidden]{display:none}
+nav{position:fixed;left:0;right:0;bottom:0;display:flex;background:var(--card);border-top:1px solid var(--bd);padding-bottom:env(safe-area-inset-bottom,0px);z-index:5}
+nav button{flex:1;border:0;border-radius:0;background:none;font-size:.7rem;padding:8px 2px;color:var(--mu)}nav button b{display:block;font-size:1.25rem}nav button.on{color:var(--pr);font-weight:700}
+.lv{display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:8px}.lv div{background:var(--bg);border:1px solid var(--bd);border-radius:10px;padding:8px;text-align:center;font-size:.75rem}.lv div.lock{opacity:.35;filter:grayscale(1)}.lv span{display:block;font-size:1.6rem}
+.big{text-align:center;font-size:2.4rem;margin:4px 0}.wk{padding:8px 0;border-top:1px solid var(--bd);font-size:.88rem}
+</style>
+</head>
+<body>
+<main>
+<h1>💰 MoneyWise <span class="muted">· pocket money &amp; savings</span></h1>
+
+<div class="tab" id="t-home"><section class="card" aria-label="Alerts"><h2>Smart alerts</h2><div id="alerts"></div></section>
+
+
+<section class="card"><h2>Dashboard</h2>
+<div class="stats"><div class="stat"><small>Received</small><b class="in" id="tin">₹0</b></div><div class="stat"><small>Spent</small><b class="out" id="tout">₹0</b></div><div class="stat"><small>Balance</small><b id="bal">₹0</b></div></div>
+<h2 style="margin-top:16px">Spending by category</h2><div id="chart"></div>
+</section>
+
+<section class="card"><h2>Weekly tracker</h2><div id="weeks"></div></section></div>
+<div class="tab" id="t-goal" hidden><section class="card"><h2>Savings goal</h2>
+<div class="row"><div><label for="gname">What for?</label><input id="gname" placeholder="Headphones" maxlength="40"></div><div><label for="gamt">Target (₹)</label><input id="gamt" type="number" inputmode="decimal" min="1" step="any"></div></div>
+<label for="gdate">Target date</label><input id="gdate" type="date">
+<div class="row" style="margin-top:10px"><button class="p" id="gsave">Save goal</button><button id="gclear">Clear</button></div>
+<div class="err" id="gerr"></div>
+<div id="gprog"></div>
+</section></div>
+<div class="tab" id="t-add" hidden>
+
+<section class="card"><h2 id="ftitle">Add an entry</h2>
+<div class="row"><div><label for="date">Date</label><input id="date" type="date"></div><div><label for="type">Money</label><select id="type"><option value="in">In (received)</option><option value="out" selected>Out (spent)</option></select></div></div>
+<div class="row"><div><label for="cat">Category</label><select id="cat"></select></div><div><label for="amt">Amount (₹)</label><input id="amt" type="number" inputmode="decimal" min="0" step="any" placeholder="0"></div></div>
+<label for="note">Note (optional)</label><input id="note" maxlength="80" placeholder="e.g. samosa after class">
+<div class="row" style="margin-top:10px"><button class="p" id="save">Add entry</button><button id="cancel" hidden>Cancel edit</button></div>
+<div class="err" id="err"></div>
+</section>
+
+</div><div class="tab" id="t-hist" hidden><section class="card"><h2>History</h2>
+<input id="q" placeholder="Search notes or category…" aria-label="Search">
+<div class="row"><div><label for="fcat">Category</label><select id="fcat"></select></div><div><label for="from">From</label><input id="from" type="date"></div><div><label for="to">To</label><input id="to" type="date"></div></div>
+<div class="row" style="margin:10px 0"><button id="clr">Clear filters</button><button id="demo">Load sample data</button></div>
+<div id="list"></div>
+</section>
+</div><div class="tab" id="t-rew" hidden><section class="card"><h2>Your level</h2><div id="lvhead"></div></section><section class="card"><h2>Medals</h2><div id="medals"></div></section><section class="card"><h2>Trophy levels</h2><div class="lv" id="lvs"></div></section></div>
+</main>
+<nav><button data-s="home"><b>🏠</b>Home</button><button data-s="add"><b>➕</b>Add</button><button data-s="hist"><b>📜</b>History</button><button data-s="goal"><b>🎯</b>Goal</button><button data-s="rew"><b>🏆</b>Rewards</button></nav>
+<script>
+const CATS=["Pocket money","Gift","Food & snacks","Travel","Books","Entertainment","Other"];
+const IN_CATS=["Pocket money","Gift","Other"];
+const $=id=>document.getElementById(id);
+let tx=[],goal=null,editId=null,delId=null;
+function load(){try{tx=JSON.parse(localStorage.getItem("mw_tx")||"[]");goal=JSON.parse(localStorage.getItem("mw_goal")||"null")}catch(e){tx=[];goal=null}}
+function persist(){try{localStorage.setItem("mw_tx",JSON.stringify(tx));localStorage.setItem("mw_goal",JSON.stringify(goal))}catch(e){}}
+const pad=n=>String(n).padStart(2,"0");
+function today(){const d=new Date();return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate())}
+const dnum=s=>Date.UTC(+s.slice(0,4),+s.slice(5,7)-1,+s.slice(8,10))/864e5;
+function validDate(s){if(!/^\d{4}-\d{2}-\d{2}$/.test(s))return false;const d=new Date(s+"T00:00:00Z");return !isNaN(d)&&d.toISOString().slice(0,10)===s}
+const inr=n=>"₹"+Math.round(n*100)/100;
+const esc=s=>s.replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+function fillCats(){const o=CATS.map(c=>`<option>${c}</option>`).join("");$("cat").innerHTML=o;$("cat").value="Food & snacks";$("fcat").innerHTML='<option value="">All categories</option>'+o}
+function totals(){let i=0,o=0;tx.forEach(t=>t.type==="in"?i+=t.amount:o+=t.amount);return{i,o,b:i-o}}
+
+function save(){
+ const date=$("date").value,type=$("type").value,cat=$("cat").value,note=$("note").value.trim(),raw=$("amt").value.trim(),amount=parseFloat(raw);
+ let e="";
+ if(!date||!validDate(date))e="Pick a valid date.";
+ else if(date>today())e="The date can’t be in the future.";
+ else if(raw===""||isNaN(amount))e="Enter an amount.";
+ else if(amount<=0)e="Amount must be more than ₹0.";
+ else if(amount>10000000)e="That amount looks too large.";
+ else if(!cat)e="Choose a category.";
+ $("err").textContent=e;if(e)return;
+ const rec={id:editId||String(Date.now())+Math.random().toString(36).slice(2,6),date,type,cat,amount:Math.round(amount*100)/100,note};
+ if(editId){tx=tx.map(t=>t.id===editId?rec:t)}else tx.push(rec);
+ persist();resetForm();render();show("hist");
+}
+function resetForm(){editId=null;$("date").value=today();$("amt").value="";$("note").value="";$("type").value="out";$("cat").value="Food & snacks";$("save").textContent="Add entry";$("ftitle").textContent="Add an entry";$("cancel").hidden=true;$("err").textContent=""}
+function edit(id){const t=tx.find(x=>x.id===id);if(!t)return;editId=id;$("date").value=t.date;$("type").value=t.type;$("cat").value=t.cat;$("amt").value=t.amount;$("note").value=t.note;$("save").textContent="Update entry";$("ftitle").textContent="Edit entry";$("cancel").hidden=false;show("add")}
+function del(id){if(delId!==id){delId=id;renderList();return}tx=tx.filter(t=>t.id!==id);delId=null;if(editId===id)resetForm();persist();render()}
+
+function saveGoal(){
+ const name=$("gname").value.trim(),amt=parseFloat($("gamt").value),d=$("gdate").value;let e="";
+ if(!name)e="Name your goal.";else if(isNaN(amt)||amt<=0)e="Target must be more than ₹0.";else if(!validDate(d))e="Pick a valid target date.";else if(d<=today())e="Target date must be after today.";
+ $("gerr").textContent=e;if(e)return;goal={name,amount:amt,date:d};persist();render()}
+
+function filtered(){
+ const q=$("q").value.toLowerCase().trim(),c=$("fcat").value,f=$("from").value,t=$("to").value;
+ return tx.filter(x=>(!c||x.cat===c)&&(!f||x.date>=f)&&(!t||x.date<=t)&&(!q||(x.note+" "+x.cat).toLowerCase().includes(q)))
+  .sort((a,b)=>b.date.localeCompare(a.date)||b.id.localeCompare(a.id));
+}
+function renderList(){
+ const l=filtered();
+ $("list").innerHTML=l.length?l.map(t=>`<div class="tx"><div class="m"><b>${esc(t.cat)}</b><small>${t.date}${t.note?" · "+esc(t.note):""}</small><div class="acts"><button data-e="${t.id}">Edit</button><button data-d="${t.id}">${delId===t.id?"Tap again to delete":"Delete"}</button></div></div><div class="amt ${t.type}">${t.type==="in"?"+":"−"}${inr(t.amount)}</div></div>`).join(""):'<p class="muted">No entries match. Add one above or load sample data.</p>';
+}
+function renderChart(){
+ const m={};let tot=0;tx.filter(t=>t.type==="out").forEach(t=>{m[t.cat]=(m[t.cat]||0)+t.amount;tot+=t.amount});
+ const k=Object.keys(m).sort((a,b)=>m[b]-m[a]);
+ $("chart").innerHTML=k.length?k.map(c=>{const p=m[c]/tot*100;return `<div class="cat"><div class="l"><span>${esc(c)}</span><span>${inr(m[c])} · ${Math.round(p)}%</span></div><div class="bar"><i style="width:${p}%"></i></div></div>`}).join(""):'<p class="muted">No spending yet.</p>';
+ return{m,tot,k};
+}
+function renderGoal(b){
+ if(!goal){$("gprog").innerHTML='<p class="muted">Set a goal to see your progress.</p>';return}
+ $("gname").value=goal.name;$("gamt").value=goal.amount;$("gdate").value=goal.date;
+ const p=Math.max(0,Math.min(100,b/goal.amount*100));
+ $("gprog").innerHTML=`<p style="margin:12px 0 6px"><b>${esc(goal.name)}</b>: ${inr(Math.max(b,0))} of ${inr(goal.amount)} (${Math.round(p)}%)</p><div class="bar" role="progressbar" aria-valuenow="${Math.round(p)}" aria-valuemin="0" aria-valuemax="100"><i style="width:${p}%"></i></div>`;
+}
+function renderAlerts(c,b){
+ const a=[];
+ if(goal){
+  const left=dnum(goal.date)-dnum(today()),need=goal.amount-b;
+  if(need<=0)a.push(`🎉 You’ve reached your goal of ${inr(goal.amount)} for ${esc(goal.name)}!`);
+  else if(left<=0)a.push(`⏰ The date for ${esc(goal.name)} has passed and you still need ${inr(need)}. Set a new date.`);
+  else a.push(`Save ${inr(Math.ceil(need/left*100)/100)} a day to reach your goal in ${left} day${left===1?"":"s"}.`);
+ }else a.push("Set a savings goal to get a daily saving target.");
+ if(c.tot>0){const top=c.k[0];a.push(`${esc(top)} ${top==="Food & snacks"?"are":"is"} ${Math.round(c.m[top]/c.tot*100)}% of your spending.`)}
+ if(tx.length){
+  const last=tx.map(t=>t.date).sort().pop(),gap=dnum(today())-dnum(last);
+  if(gap>=3)a.push(`You haven’t logged anything for ${gap} days. Add your recent spending.`);
+  const t=dnum(today()),wk=tx.filter(x=>x.type==="out"&&dnum(x.date)>t-7&&dnum(x.date)<=t).reduce((s,x)=>s+x.amount,0);
+  a.push(`This week (last 7 days) you spent ${inr(wk)}.`);
+ }
+ if(b<0)a.push(`You’ve spent ${inr(-b)} more than you received.`);
+ $("alerts").innerHTML=a.map(s=>`<div class="alert">${s}</div>`).join("");
+}
+function render(){
+ const T=totals();$("tin").textContent=inr(T.i);$("tout").textContent=inr(T.o);$("bal").textContent=inr(T.b);
+ const c=renderChart();renderGoal(T.b);renderAlerts(c,T.b);renderList();renderWeeks();renderRewards(T.b);
+}
+function demo(){
+ const d=n=>{const x=new Date();x.setDate(x.getDate()-n);return x.getFullYear()+"-"+pad(x.getMonth()+1)+"-"+pad(x.getDate())};
+ const s=[[20,"in","Pocket money",1500,"Monthly pocket money"],[18,"out","Food & snacks",120,"Samosa and chai"],[15,"out","Travel",80,"Bus pass"],[12,"out","Books",250,"Maths guide"],[9,"out","Entertainment",199,"Movie"],[7,"in","Gift",500,"Birthday money"],[5,"out","Food & snacks",150,"Snacks with friends"],[3,"out","Food & snacks",90,"Chips and juice"],[1,"out","Travel",60,"Auto"]];
+ s.forEach((r,i)=>tx.push({id:"demo"+Date.now()+i,date:d(r[0]),type:r[1],cat:r[2],amount:r[3],note:r[4]}));
+ if(!goal){const g=new Date();g.setDate(g.getDate()+30);goal={name:"Headphones",amount:2000,date:g.getFullYear()+"-"+pad(g.getMonth()+1)+"-"+pad(g.getDate())}}
+ persist();render();
+}
+$("save").onclick=save;$("cancel").onclick=resetForm;$("gsave").onclick=saveGoal;
+$("gclear").onclick=()=>{goal=null;$("gname").value="";$("gamt").value="";$("gdate").value="";persist();render()};
+$("demo").onclick=demo;
+$("clr").onclick=()=>{$("q").value="";$("fcat").value="";$("from").value="";$("to").value="";renderList()};
+["q","fcat","from","to"].forEach(i=>{$(i).oninput=renderList});
+$("list").onclick=e=>{const b=e.target.closest("button");if(!b)return;if(b.dataset.e)edit(b.dataset.e);else if(b.dataset.d)del(b.dataset.d)};
+$("type").onchange=()=>{$("cat").value=$("type").value==="in"?"Pocket money":"Food & snacks"};
+function show(n){["home","goal","add","hist","rew"].forEach(k=>$("t-"+k).hidden=k!==n);document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("on",b.dataset.s===n));window.scrollTo(0,0)}
+document.querySelector("nav").onclick=e=>{const b=e.target.closest("button");if(b)show(b.dataset.s)};
+function net(f,t){let i=0,o=0;tx.forEach(x=>{const d=dnum(x.date);if(d>=f&&d<=t)x.type==="in"?i+=x.amount:o+=x.amount});return{i,o,s:i-o}}
+function renderWeeks(){const t=dnum(today());let h="";for(let k=0;k<4;k++){const r=net(t-7*k-6,t-7*k);h+=`<div class="wk"><b>${k?"":"This week · "}${k===0?"last 7 days":k===1?"Last week":k+" weeks ago"}</b><br>In ${inr(r.i)} · Out ${inr(r.o)} · <b class="${r.s>=0?"in":"out"}">Saved ${inr(r.s)}</b></div>`}$("weeks").innerHTML=h}
+const thr=n=>500*n*(n+1),tier=n=>n<=3?["🥉","Bronze"]:n<=6?["🥈","Silver"]:n<=9?["🥇","Gold"]:n<=14?["🏆","Trophy"]:["👑","Crown"];
+function renderRewards(b){
+ const s=Math.max(0,b);let L=0;while(L<30&&thr(L+1)<=s)L++;
+ const nx=thr(L+1),pv=L?thr(L):0,p=Math.min(100,(s-pv)/(nx-pv)*100);
+ $("lvhead").innerHTML=`<div class="big">${L?tier(L)[0]:"🌱"}</div><p style="text-align:center;margin:0"><b>${L?"Level "+L+" · "+tier(L)[1]:"Not started"}</b></p><p class="muted" style="text-align:center">Saved ${inr(s)} · next level at ${inr(nx)}</p><div class="bar"><i style="width:${p}%"></i></div>`;
+ let h="";for(let n=1;n<=20;n++){const t=tier(n);h+=`<div class="${n<=L?"":"lock"}"><span>${t[0]}</span>Level ${n}<br>${inr(thr(n))}</div>`}$("lvs").innerHTML=h;
+ const td=dnum(today()),wk=net(td-6,td).s,mo=tx.filter(x=>x.date.slice(0,7)===today().slice(0,7)).reduce((a,x)=>a+(x.type==="in"?x.amount:-x.amount),0);
+ const days=new Set(tx.filter(x=>dnum(x.date)>td-7).map(x=>x.date)).size;
+ const M=[["🌱","First entry",tx.length>=1],["📒","10 entries",tx.length>=10],["📅","Week saver",wk>0],["🗓️","Month saver",mo>0],["🔥","Active week",days>=3],["🎯","Goal set",!!goal],["🏁","Goal reached",!!goal&&b>=goal.amount]];
+ $("medals").innerHTML='<div class="lv">'+M.map(m=>`<div class="${m[2]?"":"lock"}"><span>${m[0]}</span>${m[1]}</div>`).join("")+`</div><p class="muted">This month you saved ${inr(mo)}.</p>`;
+}
+fillCats();load();resetForm();$("date").max=today();render();show("home");
+</script>
+</body>
+</html>
